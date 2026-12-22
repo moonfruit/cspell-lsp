@@ -23,7 +23,7 @@
     "command-line-args": "^6.0.1",
     "comment-json": "^4.2.5",
     "cspell-lib": "10.7.0",
-    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver": "^11.0.2",
     "vscode-languageserver-textdocument": "^1.0.12",
     "vscode-languageserver-types": "^3.17.5"
   },
