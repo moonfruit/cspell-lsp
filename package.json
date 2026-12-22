@@ -1,6 +1,6 @@
 {
   "name": "@moonfruit/cspell-lsp",
-  "version": "2.0.0",
+  "version": "10.7.0",
   "description": "CSpell language server for spell checking and quick fixes in LSP editors.",
   "type": "module",
   "engines": {
@@ -37,6 +37,7 @@
     "start": "node dist/cspell-lsp.js",
     "typecheck": "tsc --noEmit",
     "test": "bun run build && node --test",
+    "version:next": "node scripts/release-version.mjs",
     "prepack": "bun run build"
   },
   "repository": {
