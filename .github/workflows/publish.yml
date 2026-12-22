@@ -48,7 +48,7 @@ jobs:
   publish:
     needs: [check, ci]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: npm
     permissions:
       contents: read
@@ -89,8 +89,11 @@ jobs:
           URL: ${{ steps.package.outputs.url }}
         run: |
           expected="sha512-$(openssl dgst -sha512 -binary ./*.tgz | openssl base64 -A)"
-          curl -fsS --retry 6 --retry-all-errors --retry-delay 10 "$URL" |
-            jq -e --arg expected "$expected" '.dist.integrity == $expected'
+          # npm can accept a package minutes before the version endpoint is available.
+          metadata="$RUNNER_TEMP/npm-version.json"
+          curl -fsS --retry 40 --retry-all-errors --retry-delay 15 --retry-max-time 600 \
+            --max-time 30 --output "$metadata" "$URL"
+          jq -e --arg expected "$expected" '.dist.integrity == $expected' "$metadata"
 
   release:
     needs: [check, publish]

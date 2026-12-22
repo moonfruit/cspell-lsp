@@ -43,6 +43,9 @@ Restrict the GitHub `npm` environment to tags matching `v*`. Configure
 owner `moonfruit`, repository `cspell-lsp`, workflow `publish.yml` and environment
 `npm`. Allow direct publishing.
 
-If npm has already accepted a version, dispatch Publish on the existing tag
-to finish a missing GitHub release. If publishing failed before npm received
-the package, rerun the failed tag workflow after fixing the cause.
+npm may accept a package before it becomes publicly available. The workflow
+retries the metadata lookup for up to ten minutes and fails on a digest mismatch.
+If the lookup times out after npm accepted the upload, wait for the version to
+appear on npm, then dispatch Publish on the existing tag to verify the package
+and finish the GitHub release. If the upload itself failed, rerun the failed
+tag workflow after fixing the cause.
