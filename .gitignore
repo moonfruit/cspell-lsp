@@ -33,6 +33,8 @@ node_modules
 # mac temp file
 .DS_Store
 
-# Do not add accidental yarn.lock or pnpm-lock.yaml
+# npm manages dependencies and the lockfile.
+bun.lock
+bun.lockb
 yarn.lock
 pnpm-lock.yaml

@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createProtocolConnection, FileChangeType, TextDocumentSyncKind } from 'vscode-languageserver/node.js';
 
-const server = fileURLToPath(new URL('../dist/cspell-lsp.js', import.meta.url));
+const server = process.env.CSPELL_LSP_BIN ?? fileURLToPath(new URL('../dist/cspell-lsp.js', import.meta.url));
 
 async function startServer(t, runtime, files, workspace = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'cspell-lsp-'));

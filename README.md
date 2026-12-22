@@ -1,28 +1,26 @@
-# Spell Checker LSP
+# CSpell LSP
 
-> [Upstream](https://github.com/vlabo/cspell-lsp) is deprecated in favor of [codebook](https://github.com/blopker/codebook). This fork uses CSpell 10.
+[CSpell](https://cspell.org/) spell checking and quick fixes for editors that support
+the Language Server Protocol. This fork of [vlabo/cspell-lsp](https://github.com/vlabo/cspell-lsp)
+uses CSpell 10 and keeps the `cspell-lsp --stdio` command.
 
-This lsp performs spell checking in source code files, using the [cspell library](https://cspell.org/).
+## Install
 
-~This is a fork of [vscode-spell-checker](https://github.com/streetsidesoftware/vscode-spell-checker) and adapted to work with the~  
-This was intended as a fork to but its now rewritten to be general basic spell check LSP.
-Tested on [Helix text editor](https://helix-editor.com/), [Neovim](https://neovim.io/).  
-Community support for [Zed](https://zed.dev/) by @mantou132 [zed-cspell](https://github.com/mantou132/zed-cspell)
+Use Node.js 22.18.0 or newer.
 
-# Install the upstream package
-
-To run this fork locally, see [Build and test](#build-and-test).
-
+```sh
+npm install -g @moonfruit/cspell-lsp
 ```
-npm install -g @vlabo/cspell-lsp
-```
+
+If you previously installed the upstream package, both provide the same
+executable. Check which one your editor finds on `PATH`.
 
 ## Arguments
 
 ```
 --config, -c -> path to cspell.json config file. If not supplied the lsp will try to create a file in the root of the project. (optional)
 --sortWords  -> Sorts the words in the config file (optional)
---stdio      -> Type of communication with the editor. 
+--stdio      -> Type of communication with the editor.
 ```
 
 `cspell-lsp` also reads the global `cspell.json` in:
@@ -55,24 +53,11 @@ For reference https://github.com/helix-editor/helix/blob/86023cf1e6c9ab12446061e
 
 ## Neovim config
 
-### Mason
-Search from `cspell-lsp` in the mason registry.
-
-### Zero LSP
+With Neovim 0.11+ and [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig),
+enable the built-in server configuration.
 
 ```lua
-local lsp_configurations = require('lspconfig.configs')
-
-if not lsp_configurations.cspell_lsp then
-  lsp_configurations.cspell_lsp = {
-    default_config = {
-      cmd = {"<path-to-cspell-lsp>", "--stdio"},
-      filetypes = {"go", "rust", "js", "ts", "html", "css", "json", "yaml", "markdown", "gitcommit"},
-      root_dir = require('lspconfig.util').root_pattern('.git')
-    }
-  }
-end
-require('lspconfig').cspell_lsp.setup({})
+vim.lsp.enable('cspell_ls')
 ```
 
 ## Build and test
@@ -81,13 +66,12 @@ Building and testing require Bun and Node.js 22.18.0 or newer.
 The tests build the server and exercise `--stdio` with both runtimes.
 
 ```sh
-bun install --frozen-lockfile
-bun run typecheck
-bun run test
+npm ci
+npm run typecheck
+npm test
 ```
 
 To build without running tests, use `bun run build`. Start the local server with
 `bun --bun --no-install dist/cspell-lsp.js --stdio` or `node dist/cspell-lsp.js --stdio`.
 `npm pack` rebuilds the server and includes the `cspell-lsp` executable.
 Install the package with its dependencies so CSpell can resolve its dictionaries locally.
-

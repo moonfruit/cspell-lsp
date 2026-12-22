@@ -1,8 +1,7 @@
 {
-  "name": "@vlabo/cspell-lsp",
-  "version": "1.1.4",
-  "description": "This extension performs spell checking in source code files, using the [cspell library](https://cspell.org/).",
-  "main": "index.js",
+  "name": "@moonfruit/cspell-lsp",
+  "version": "2.0.0",
+  "description": "CSpell language server for spell checking and quick fixes in LSP editors.",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -10,14 +9,20 @@
   "bin": {
     "cspell-lsp": "dist/cspell-lsp.js"
   },
-  "files": [],
+  "files": [
+    "dist/cspell-lsp.js"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "author": "vlabo",
   "license": "GPL-3.0-only",
-  "homepage": "https://github.com/vlabo/cspell-lsp",
+  "homepage": "https://github.com/moonfruit/cspell-lsp#readme",
   "dependencies": {
     "command-line-args": "^6.0.1",
     "comment-json": "^4.2.5",
-    "cspell-lib": "^10.7.0",
+    "cspell-lib": "10.7.0",
     "vscode-languageserver": "^9.0.1",
     "vscode-languageserver-textdocument": "^1.0.12",
     "vscode-languageserver-types": "^3.17.5"
@@ -36,7 +41,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vlabo/cspell-lsp.git"
+    "url": "git+https://github.com/moonfruit/cspell-lsp.git"
   },
   "keywords": [
     "spellcheck",
@@ -44,6 +49,6 @@
     "check"
   ],
   "bugs": {
-    "url": "https://github.com/vlabo/cspell-lsp/issues"
+    "url": "https://github.com/moonfruit/cspell-lsp/issues"
   }
 }
