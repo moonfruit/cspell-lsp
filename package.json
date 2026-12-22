@@ -4,6 +4,9 @@
   "description": "This extension performs spell checking in source code files, using the [cspell library](https://cspell.org/).",
   "main": "index.js",
   "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "bin": {
     "cspell-lsp": "dist/cspell-lsp.js"
   },
@@ -12,23 +15,24 @@
   "license": "GPL-3.0-only",
   "homepage": "https://github.com/vlabo/cspell-lsp",
   "dependencies": {
-    "@types/command-line-args": "^5.2.3",
-    "@vlabo/cspell-lsp": "^1.0.0",
     "command-line-args": "^6.0.1",
     "comment-json": "^4.2.5",
-    "cspell-lib": "^8.17.1",
+    "cspell-lib": "^10.7.0",
     "vscode-languageserver": "^9.0.1",
     "vscode-languageserver-textdocument": "^1.0.12",
     "vscode-languageserver-types": "^3.17.5"
   },
   "devDependencies": {
-    "@types/node": "^22.10.5"
+    "@types/command-line-args": "^5.2.3",
+    "@types/node": "^22.10.5",
+    "typescript": "^7.1.2"
   },
   "scripts": {
-    "build": "bun build ./src/main.ts --outfile=dist/cspell-lsp.js --target=node",
+    "build": "bun build ./src/main.ts --outfile=dist/cspell-lsp.js --target=node --packages=external",
     "start": "node dist/cspell-lsp.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "prepublishOnly": "npm run build"
+    "typecheck": "tsc --noEmit",
+    "test": "bun run build && node --test",
+    "prepack": "bun run build"
   },
   "repository": {
     "type": "git",

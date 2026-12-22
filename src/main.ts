@@ -55,7 +55,7 @@ const connection = createConnection(ProposedFeatures.all);
 // Create a simple text document manager.
 const documents = new TextDocuments(TextDocument);
 
-let hasConfigurationCapability = false;
+let canRegisterConfigurationChanges = false;
 let hasWorkspaceFolderCapability = false;
 let workspaceRoot: string | undefined;
 
@@ -64,7 +64,7 @@ const watchingCustomDictionaries: Set<string> = new Set()
 connection.onInitialize((params: InitializeParams) => {
   defaultSettings = params.initializationOptions?.defaultSettings ?? {};
 
-  hasConfigurationCapability = !!(params.capabilities.workspace && !!params.capabilities.workspace.configuration);
+  canRegisterConfigurationChanges = params.capabilities.workspace?.didChangeConfiguration?.dynamicRegistration === true;
   hasWorkspaceFolderCapability = !!(params.capabilities.workspace && !!params.capabilities.workspace.workspaceFolders);
 
   if (params.workspaceFolders?.length) {
@@ -95,7 +95,7 @@ connection.onInitialize((params: InitializeParams) => {
 });
 
 connection.onInitialized(async () => {
-  if (hasConfigurationCapability) {
+  if (canRegisterConfigurationChanges) {
     // Register for all configuration changes.
     connection.client.register(
       DidChangeConfigurationNotification.type,
@@ -189,17 +189,15 @@ export async function getSettingsForDocument(textDocument: TextDocument) {
   const documentSettings = constructSettingsForText(settings, undefined, textDocument.languageId);
 
   // Add new custom dictionaries to watchers
-  documentSettings
-    .dictionaryDefinitions
-    ?.filter((dict) => dict.path !== undefined)
-    .filter((dict) => !!dict.addWords)
-    .filter((dict) => !watchingCustomDictionaries.has(dict.path))
-    .forEach((dict) => {
-      const baseUri = 'file://' + path.dirname(dict.path);
-      const pattern = path.basename(dict.path);
-      connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: [{ globPattern: { baseUri, pattern } }] });
-      watchingCustomDictionaries.add(dict.path);
-    });
+  documentSettings.dictionaryDefinitions?.forEach((dict) => {
+    if (!dict.path || !('addWords' in dict) || !dict.addWords || watchingCustomDictionaries.has(dict.path)) {
+      return;
+    }
+    const baseUri = 'file://' + path.dirname(dict.path);
+    const pattern = path.basename(dict.path);
+    connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: [{ globPattern: { baseUri, pattern } }] });
+    watchingCustomDictionaries.add(dict.path);
+  });
 
   settingsCache.set(textDocument.uri, documentSettings);
   return documentSettings;

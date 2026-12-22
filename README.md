@@ -1,6 +1,6 @@
 # Spell Checker LSP
 
-> ⚠️ This project is depercated in favor of [codebook](https://github.com/blopker/codebook).  
+> [Upstream](https://github.com/vlabo/cspell-lsp) is deprecated in favor of [codebook](https://github.com/blopker/codebook). This fork uses CSpell 10.
 
 This lsp performs spell checking in source code files, using the [cspell library](https://cspell.org/).
 
@@ -9,7 +9,10 @@ This was intended as a fork to but its now rewritten to be general basic spell c
 Tested on [Helix text editor](https://helix-editor.com/), [Neovim](https://neovim.io/).  
 Community support for [Zed](https://zed.dev/) by @mantou132 [zed-cspell](https://github.com/mantou132/zed-cspell)
 
-# Install
+# Install the upstream package
+
+To run this fork locally, see [Build and test](#build-and-test).
+
 ```
 npm install -g @vlabo/cspell-lsp
 ```
@@ -72,9 +75,19 @@ end
 require('lspconfig').cspell_lsp.setup({})
 ```
 
-## Build
+## Build and test
+
+Building and testing require Bun and Node.js 22.18.0 or newer.
+The tests build the server and exercise `--stdio` with both runtimes.
+
+```sh
+bun install --frozen-lockfile
+bun run typecheck
+bun run test
 ```
-npm install
-npm run build
-```
+
+To build without running tests, use `bun run build`. Start the local server with
+`bun --bun --no-install dist/cspell-lsp.js --stdio` or `node dist/cspell-lsp.js --stdio`.
+`npm pack` rebuilds the server and includes the `cspell-lsp` executable.
+Install the package with its dependencies so CSpell can resolve its dictionaries locally.
 
