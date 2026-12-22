@@ -48,7 +48,7 @@ jobs:
   publish:
     needs: [check, ci]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment: npm
     permissions:
       contents: read
@@ -88,12 +88,18 @@ jobs:
         env:
           URL: ${{ steps.package.outputs.url }}
         run: |
-          expected="sha512-$(openssl dgst -sha512 -binary ./*.tgz | openssl base64 -A)"
-          # npm can accept a package minutes before the version endpoint is available.
+          # npm's version metadata and tarball can become available minutes apart.
+          fetch_from_npm() {
+            curl -fsS --retry 40 --retry-all-errors --retry-delay 15 --retry-max-time 600 \
+              --max-time 30 --output "$2" "$1"
+          }
           metadata="$RUNNER_TEMP/npm-version.json"
-          curl -fsS --retry 40 --retry-all-errors --retry-delay 15 --retry-max-time 600 \
-            --max-time 30 --output "$metadata" "$URL"
+          fetch_from_npm "$URL" "$metadata"
+          expected="sha512-$(openssl dgst -sha512 -binary ./*.tgz | openssl base64 -A)"
           jq -e --arg expected "$expected" '.dist.integrity == $expected' "$metadata"
+          tarball=$(jq -er --arg prefix "$REGISTRY_URL/" '.dist.tarball | select(startswith($prefix))' "$metadata")
+          fetch_from_npm "$tarball" "$RUNNER_TEMP/published.tgz"
+          cmp ./*.tgz "$RUNNER_TEMP/published.tgz"
 
   release:
     needs: [check, publish]

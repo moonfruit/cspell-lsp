@@ -34,7 +34,8 @@ git push origin "v$version"
 The Publish workflow checks the tag, the CSpell major and minor versions, and
 the commit's presence on `main`. It runs CI and publishes the tested Node.js 24 tarball.
 Stable versions use `latest` and prereleases use `next`. A GitHub release
-is created only after npm reports the same SHA-512 integrity for that version.
+is created only after the npm SHA-512 digest and the downloaded tarball
+both match the tested artifact.
 
 ## Trusted publishing and recovery
 
@@ -44,8 +45,9 @@ owner `moonfruit`, repository `cspell-lsp`, workflow `publish.yml` and environme
 `npm`. Allow direct publishing.
 
 npm may accept a package before it becomes publicly available. The workflow
-retries the metadata lookup for up to ten minutes and fails on a digest mismatch.
-If the lookup times out after npm accepted the upload, wait for the version to
-appear on npm, then dispatch Publish on the existing tag to verify the package
-and finish the GitHub release. If the upload itself failed, rerun the failed
-tag workflow after fixing the cause.
+allows up to ten minutes each for the version metadata and the tarball to
+become available. A digest or file mismatch fails immediately.
+If either request times out after npm accepted the upload, wait for the package
+to become downloadable, then dispatch Publish on the existing tag to verify it
+and finish the GitHub release. If the upload itself failed, rerun the failed tag
+workflow after fixing the cause.
