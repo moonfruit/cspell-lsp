@@ -1,7 +1,6 @@
 import { createTextDocument, CSpellUserSettings, DocumentValidator, IssueType, Text as TextUtil } from 'cspell-lib';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
-import type { Diagnostic } from 'vscode-languageserver-types';
-import { DiagnosticSeverity } from 'vscode-languageserver-types';
+import { type Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
 
 export { createTextDocument, validateText } from 'cspell-lib';
 

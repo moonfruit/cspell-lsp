@@ -6,19 +6,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createProtocolConnection, FileChangeType, TextDocumentSyncKind } from 'vscode-languageserver/node.js';
+import { parse } from 'comment-json';
+import { createProtocolConnection, FileChangeType, TextDocumentSyncKind } from 'vscode-languageserver/node';
 
 const server = process.env.CSPELL_LSP_BIN ?? fileURLToPath(new URL('../dist/cspell-lsp.js', import.meta.url));
 
-async function startServer(t, runtime, files, workspace = {}) {
+async function startServer(t, runtime, files, { workspace = {}, args = [] } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'cspell-lsp-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const [name, contents] of Object.entries(files)) {
     writeFileSync(join(cwd, name), contents);
   }
 
-  const args = runtime === 'bun' ? ['--bun', '--no-install'] : [];
-  const child = spawn(runtime, [...args, server, '--stdio'], {
+  const runtimeArgs = runtime === 'bun' ? ['--bun', '--no-install'] : [];
+  const child = spawn(runtime, [...runtimeArgs, server, '--stdio', ...args], {
     cwd,
     env: { ...process.env, HOME: cwd, XDG_CONFIG_HOME: cwd, APPDATA: cwd },
     stdio: ['pipe', 'pipe', 'inherit'],
@@ -77,7 +78,7 @@ for (const runtime of ['node', 'bun']) {
     ['enabled', { configuration: false, didChangeConfiguration: { dynamicRegistration: true } }, 1],
   ]) {
     test(`${runtime}: configuration change registration ${name}`, { timeout: 15000 }, async (t) => {
-      const { registeredMethods } = await startServer(t, runtime, {}, workspace);
+      const { registeredMethods } = await startServer(t, runtime, {}, { workspace });
       assert.equal(registeredMethods.filter((m) => m === 'workspace/didChangeConfiguration').length, count);
     });
   }
@@ -105,6 +106,21 @@ for (const runtime of ['node', 'bun']) {
     // Removing the second 'l' only works if the previous edit preserved the rest of the document.
     const again = await change(3, { start: { line: 2, character: 9 }, end: { line: 2, character: 10 } }, '');
     assert.deepEqual(again.map((d) => d.range), [typo.range]);
+  });
+
+  test(`${runtime}: --config and --sortWords apply to workspace quick fixes`, { timeout: 15000 }, async (t) => {
+    const { cwd, client, open, actions, diagnosticsAfter } = await startServer(t, runtime, {
+      'project.json': '{\n  // Project terms\n  "words": ["zorbflax"]\n}\n',
+    }, { args: ['--config', 'project.json', '--sortWords'] });
+    const diagnostics = await open('zorbflax glorpnix');
+    assert.deepEqual(diagnostics.map((d) => d.data.text), ['glorpnix']);
+    const fixes = await actions(diagnostics[0]);
+    const { command } = fixes.find((a) => a.command?.command === 'AddToWorkspaceWordsConfig');
+    const updated = await diagnosticsAfter(() => client.sendRequest('workspace/executeCommand', command));
+    assert.deepEqual(updated, []);
+    const config = readFileSync(join(cwd, 'project.json'), 'utf8');
+    assert.match(config, /\/\/ Project terms/);
+    assert.deepEqual([...parse(config).words], ['glorpnix', 'zorbflax']);
   });
 
   test(`${runtime}: writable dictionary action and watched file reload`, { timeout: 15000 }, async (t) => {

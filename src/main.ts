@@ -5,14 +5,14 @@ import {
   createConnection,
   DidChangeConfigurationNotification,
   DidChangeWatchedFilesNotification,
-  ExecuteCommandParams,
-  FileSystemWatcher,
-  InitializeParams,
-  InitializeResult,
+  type ExecuteCommandParams,
+  type FileSystemWatcher,
+  type InitializeParams,
+  type InitializeResult,
   ProposedFeatures,
   TextDocuments,
   TextDocumentSyncKind,
-} from "vscode-languageserver/node.js";
+} from "vscode-languageserver/node";
 
 import * as fs from 'fs';
 import * as path from 'path';
