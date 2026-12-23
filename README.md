@@ -2,7 +2,13 @@
 
 [CSpell](https://cspell.org/) spell checking and quick fixes for editors that support
 the Language Server Protocol. This fork of [vlabo/cspell-lsp](https://github.com/vlabo/cspell-lsp)
-uses CSpell 10 and keeps the `cspell-lsp --stdio` command.
+keeps the `cspell-lsp --stdio` command.
+
+Starting with 10.7.0, the server shares its major and minor versions with
+`cspell-lib` and has its own patch number. For example, server 10.7.2 uses
+CSpell 10.7.x. Each [release](https://github.com/moonfruit/cspell-lsp/releases)
+lists the exact CSpell version. The jump from 2.0.0 to 10.7.0 changes the
+versioning policy only. Both use `cspell-lib` 10.7.0.
 
 ## Install
 

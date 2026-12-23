@@ -2,47 +2,52 @@
 
 Dependabot proposes updates for npm dependencies and GitHub Actions every Monday.
 Review changes to CSpell's Node.js requirements before merging. Keep `cspell-lib`
-pinned to the exact version tested. Merge related changes before choosing a new
-server version. Development-only updates can wait until the next release.
+pinned to the exact stable version tested. Development-only updates can wait
+until the next release.
+
+## Versioning
+
+Starting with 10.7.0, the server follows the major and minor versions of
+`cspell-lib`. Run `npm run --silent version:next` to calculate the next stable
+server version from npm's `latest` and the pin in `package.json`.
+
+- On a new CSpell major or minor, start at patch zero. Moving from server
+  10.7.3 to CSpell 10.8.2 produces server 10.8.0.
+- On the same major and minor, increment the server patch once per release.
+  This covers server changes and CSpell patch updates, even when combined.
+- The calculator rejects a move to an older major or minor. Review breaking
+  changes separately before releasing under this policy.
 
 ## Release from main
 
-Start from a clean, up-to-date `main` after CI passes. Use `minor` or `major`
-in place of `patch` for new features or breaking changes.
+Start from a clean, up-to-date `main` after CI passes. Review the calculated
+version before creating the version commit and local tag.
 
 ```sh
-npm version patch
+version="$(npm run --silent version:next)" && echo "$version"
+npm version "$version"
 git push origin main
 # Wait for CI to pass on the version commit.
-git push origin "v$(node -p 'require("./package.json").version')"
+git push origin "v$version"
 ```
 
-The Publish workflow checks that the tag matches the package version and its
-commit is on `main`. It runs CI and publishes the tested Node.js 24 tarball.
+The Publish workflow checks the tag, the CSpell major and minor versions, and
+the commit's presence on `main`. It runs CI and publishes the tested Node.js 24 tarball.
 Stable versions use `latest` and prereleases use `next`. A GitHub release
-is created only after npm reports the same SHA-512 integrity for that version.
+is created only after the npm SHA-512 digest and the downloaded tarball
+both match the tested artifact.
 
-## First version only
+## Trusted publishing and recovery
 
-The repository starts at 2.0.0. Skip `npm version` for this release.
+Restrict the GitHub `npm` environment to tags matching `v*`. Configure
+[npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for GitHub
+owner `moonfruit`, repository `cspell-lsp`, workflow `publish.yml` and environment
+`npm`. Allow direct publishing.
 
-1. Restrict the GitHub `npm` environment to tags matching `v*`. Add a short-lived
-   npm stage-only token scoped to `@moonfruit` as its `NPM_STAGE_TOKEN` secret.
-2. Push `v2.0.0`. This stages the tested package and creates a public
-   `0.0.0-stage` placeholder. Remove the secret after staging and revoke the
-   token on npm.
-3. Check the version and digest in npm's Staged Packages page. Approve with 2FA.
-4. Once the version is public, run `gh workflow run publish.yml --ref v2.0.0`.
-   A manual run verifies the public package and finishes the GitHub release
-   without submitting the package again.
-
-## Later versions
-
-Before the next release, configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
-for GitHub owner `moonfruit`, repository `cspell-lsp`, workflow `publish.yml`
-and environment `npm`. Allow direct publishing. Complete the first OIDC
-publish within two days of creating the trust configuration.
-
-If npm has already accepted a version, dispatch Publish on the existing tag
-to finish a missing GitHub release. If publishing failed before npm received
-the package, rerun the failed tag workflow after fixing the cause.
+npm may accept a package before it becomes publicly available. The workflow
+allows up to ten minutes each for the version metadata and the tarball to
+become available. A digest or file mismatch fails immediately.
+If either request times out after npm accepted the upload, wait for the package
+to become downloadable, then dispatch Publish on the existing tag to verify it
+and finish the GitHub release. If the upload itself failed, rerun the failed tag
+workflow after fixing the cause.

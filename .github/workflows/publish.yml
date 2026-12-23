@@ -3,7 +3,7 @@ name: Publish
 on:
   push:
     tags: ["v*"]
-  # Run again on the same tag after approving the first version on npm.
+  # Recover a missing GitHub release for an already published npm version.
   workflow_dispatch:
 
 permissions:
@@ -23,12 +23,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
       - name: Check the tag, main history and package identity
         id: tag
         run: |
           git merge-base --is-ancestor HEAD origin/main
           test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
           jq -e '.name == "@moonfruit/cspell-lsp" and .publishConfig.access == "public"' package.json
+          node scripts/release-version.mjs --check
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             echo "channel=next" >> "$GITHUB_OUTPUT"
           else
@@ -43,15 +48,14 @@ jobs:
   publish:
     needs: [check, ci]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     environment: npm
     permissions:
       contents: read
       id-token: write
-    outputs:
-      published: ${{ steps.verify.outputs.published }}
     env:
       CHANNEL: ${{ needs.check.outputs.channel }}
+      CSPELL_VERSION: ${{ needs.check.outputs.cspell }}
       REGISTRY_URL: https://registry.npmjs.org
     steps:
       - uses: actions/download-artifact@v8.0.2
@@ -67,8 +71,8 @@ jobs:
         id: package
         run: |
           version="${GITHUB_REF_NAME#v}"
-          tar -xOf ./*.tgz package/package.json | jq -e --arg version "$version" \
-            '.name == "@moonfruit/cspell-lsp" and .version == $version'
+          tar -xOf ./*.tgz package/package.json | jq -e --arg version "$version" --arg cspell "$CSPELL_VERSION" \
+            '.name == "@moonfruit/cspell-lsp" and .version == $version and .dependencies["cspell-lib"] == $cspell'
           url="$REGISTRY_URL/@moonfruit%2fcspell-lsp/$version"
           echo "url=$url" >> "$GITHUB_OUTPUT"
           status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' "$url")
@@ -77,31 +81,28 @@ jobs:
             404) echo "exists=false" >> "$GITHUB_OUTPUT" ;;
             *) echo "::error::npm returned HTTP $status"; exit 1 ;;
           esac
-      - name: Stage the first version for npm approval
-        if: steps.package.outputs.exists == 'false' && github.ref_name == 'v2.0.0' && github.event_name == 'push'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
-        run: |
-          test -n "$NODE_AUTH_TOKEN"
-          npm stage publish ./*.tgz --access public --tag "$CHANNEL"
-          echo "Approve 2.0.0 on npm, then run Publish on the same tag to create the GitHub release." >> "$GITHUB_STEP_SUMMARY"
       - name: Publish with npm trusted publishing
-        if: steps.package.outputs.exists == 'false' && github.ref_name != 'v2.0.0' && github.event_name == 'push'
+        if: steps.package.outputs.exists == 'false' && github.event_name == 'push'
         run: npm publish ./*.tgz --access public --tag "$CHANNEL"
       - name: Verify npm integrity before releasing
-        id: verify
-        if: steps.package.outputs.exists == 'true' || github.ref_name != 'v2.0.0' || github.event_name == 'workflow_dispatch'
         env:
           URL: ${{ steps.package.outputs.url }}
         run: |
+          # npm's version metadata and tarball can become available minutes apart.
+          fetch_from_npm() {
+            curl -fsS --retry 40 --retry-all-errors --retry-delay 15 --retry-max-time 600 \
+              --max-time 30 --output "$2" "$1"
+          }
+          metadata="$RUNNER_TEMP/npm-version.json"
+          fetch_from_npm "$URL" "$metadata"
           expected="sha512-$(openssl dgst -sha512 -binary ./*.tgz | openssl base64 -A)"
-          curl -fsS --retry 6 --retry-all-errors --retry-delay 10 "$URL" |
-            jq -e --arg expected "$expected" '.dist.integrity == $expected'
-          echo "published=true" >> "$GITHUB_OUTPUT"
+          jq -e --arg expected "$expected" '.dist.integrity == $expected' "$metadata"
+          tarball=$(jq -er --arg prefix "$REGISTRY_URL/" '.dist.tarball | select(startswith($prefix))' "$metadata")
+          fetch_from_npm "$tarball" "$RUNNER_TEMP/published.tgz"
+          cmp ./*.tgz "$RUNNER_TEMP/published.tgz"
 
   release:
     needs: [check, publish]
-    if: needs.publish.outputs.published == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
