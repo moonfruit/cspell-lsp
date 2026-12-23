@@ -1,9 +1,17 @@
 import type { SpellingDictionary, SuggestionResult, SuggestOptions } from 'cspell-lib';
 import { CompoundWordsMethod,  getDictionary, IssueType, Text } from 'cspell-lib';
-import type { CodeActionParams, Range as LangServerRange, TextDocuments } from 'vscode-languageserver/node.js';
-import type { Position, TextDocument } from 'vscode-languageserver-textdocument';
-import { Diagnostic, WorkspaceEdit } from 'vscode-languageserver-types';
-import { CodeAction, CodeActionKind, TextEdit } from 'vscode-languageserver-types';
+import {
+  CodeAction,
+  CodeActionKind,
+  type CodeActionParams,
+  type Diagnostic,
+  type Position,
+  type Range as LangServerRange,
+  type TextDocuments,
+  TextEdit,
+  type WorkspaceEdit,
+} from 'vscode-languageserver/node';
+import type { TextDocument } from 'vscode-languageserver-textdocument';
 
 import * as Validator from './validator.js';
 
