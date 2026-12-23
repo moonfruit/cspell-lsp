@@ -12,7 +12,7 @@ versioning policy only. Both use `cspell-lib` 10.7.0.
 
 ## Install
 
-Use Node.js 22.18.0 or newer.
+Use Node.js 26 or newer.
 
 ```sh
 npm install -g @moonfruit/cspell-lsp
@@ -68,7 +68,7 @@ vim.lsp.enable('cspell_ls')
 
 ## Build and test
 
-Building and testing require Bun and Node.js 22.18.0 or newer.
+Building and testing require Bun and Node.js 26 or newer.
 The tests build the server and exercise `--stdio` with both runtimes.
 
 ```sh
