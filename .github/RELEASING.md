@@ -32,7 +32,8 @@ git push origin "v$version"
 ```
 
 The Publish workflow checks the tag, the CSpell major and minor versions, and
-the commit's presence on `main`. It runs CI and publishes the tested Node.js 24 tarball.
+the commit's presence on `main`. CI tests Node.js 26.0.0 and the latest 26.x,
+then the workflow publishes the tarball tested on the latest 26.x.
 Stable versions use `latest` and prereleases use `next`. A GitHub release
 is created only after the npm SHA-512 digest and the downloaded tarball
 both match the tested artifact.

@@ -4,7 +4,7 @@
   "description": "CSpell language server for spell checking and quick fixes in LSP editors.",
   "type": "module",
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=26.0.0"
   },
   "bin": {
     "cspell-lsp": "dist/cspell-lsp.js"
