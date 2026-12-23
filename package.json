@@ -1,6 +1,6 @@
 {
   "name": "@moonfruit/cspell-lsp",
-  "version": "10.7.0",
+  "version": "10.7.1",
   "description": "CSpell language server for spell checking and quick fixes in LSP editors.",
   "type": "module",
   "engines": {
